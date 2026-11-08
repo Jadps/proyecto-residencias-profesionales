@@ -14,9 +14,14 @@
     "db:local:status": "bash scripts/db-local.sh status",
     "db:local:reset": "bash scripts/db-local.sh reset",
     "migrate": "tsx scripts/migrate.ts",
+    "reticula:cargar": "tsx scripts/cargar-reticula.ts",
+    "dataset:generar": "tsx scripts/generar-dataset.ts",
+    "modelo:entrenar": "tsx scripts/entrenar-modelo.ts",
     "seed": "tsx scripts/seed.ts",
+    "seed:longitudinal": "tsx scripts/sembrar-longitudinal.ts",
+    "conversacion:exportar": "node scripts/exportar-chat.mjs",
     "ingest": "tsx scripts/ingest.ts",
-    "test": "node --import tsx --test src/semaforo/reglas.test.ts src/ml/modelo.test.ts src/rag/respuesta.test.ts src/rag/fuentes.test.ts"
+    "test": "node --import tsx --test src/semaforo/reglas.test.ts src/ml/modelo.test.ts src/rag/respuesta.test.ts src/rag/fuentes.test.ts src/academico/avance.test.ts src/tutorados/tendencia.test.ts src/ml/rasgos.test.ts src/ml/generador-dataset.test.ts src/ml/entrenador.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",

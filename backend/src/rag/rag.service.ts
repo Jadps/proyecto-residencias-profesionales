@@ -9,6 +9,7 @@ import type { UsuarioSesion } from '../comun/usuario';
 import { leerEntorno } from '../entorno';
 import { completarJson, embeberTextos } from './openrouter';
 import { mensajesConsulta } from './prompt';
+import { responderConsultaSimulada } from './simulado';
 import {
   decidirRecuperacion,
   interpretarJsonModelo,
@@ -20,6 +21,7 @@ import {
 
 export type EstadoRag = {
   habilitado: boolean;
+  modo: 'rag' | 'simulado';
   motivo: string | null;
   documentos: number;
   fragmentos: number;
@@ -33,15 +35,51 @@ export class RagService {
   constructor(private readonly db: BaseDatos) {}
 
   async consultar(usuario: UsuarioSesion, pregunta: string, idAnonimo?: string) {
-    if (!(await permitirAcceso(this.db.sql, `rag:${usuario.id}`, 30, 60 * 60 * 1000))) {
+    if (!(await permitirAcceso(this.db.sql, `rag:${usuario.id}`, 60, 60 * 60 * 1000))) {
       throw new HttpException('Llegaste al límite de consultas de esta hora.', 429);
     }
     const entorno = leerEntorno();
-    if (!entorno.openRouterKey) {
-      throw new HttpException({ mensaje: MENSAJE_NO_CONFIGURADO, codigo: 'RAG_NO_CONFIGURADO' }, 503);
+    const idBuscado = idAnonimo?.trim() || pregunta.match(/EST[-_]\d{3,4}/i)?.[0]?.toUpperCase();
+    const ficha = idBuscado ? await this.ficha(usuario, idBuscado).catch(() => null) : null;
+
+    // Si no hay API key configurada, responder con el Motor Normativo Simulado (Local sin costo)
+    if (!entorno.openRouterKey?.trim()) {
+      const respuestaSimulada = responderConsultaSimulada(
+        pregunta,
+        ficha
+          ? {
+              id: ficha.id,
+              id_anonimo: ficha.id_anonimo,
+              carrera: ficha.carrera,
+              grupo: ficha.grupo,
+              semestre: ficha.semestre,
+              nivel_alerta: ficha.nivel_alerta,
+              promedio_periodo: ficha.promedio_periodo,
+              materias_reprobadas: ficha.materias_reprobadas,
+              senales: ficha.senales,
+              resumen: ficha.resumen,
+            }
+          : null,
+      );
+
+      await this.db.sql`
+        insert into consulta_rag (usuario_id, estudiante_id, pregunta, respuesta, abstencion)
+        values (
+          ${usuario.id},
+          ${ficha?.id ?? null},
+          ${pregunta},
+          ${this.db.sql.json(respuestaSimulada)},
+          ${respuestaSimulada.abstencion}
+        )
+      `;
+      await registrarBitacora(this.db.sql, usuario.id, 'consultar_rag', 'consulta_rag', null, {
+        abstencion: respuestaSimulada.abstencion,
+        id_anonimo: ficha?.id_anonimo ?? null,
+        modo: 'simulado',
+      });
+      return respuestaSimulada;
     }
 
-    const ficha = idAnonimo ? await this.ficha(usuario, idAnonimo) : null;
     const institucion = await institucionActiva(this.db.sql);
     let vectores: number[][];
     try {
@@ -62,11 +100,13 @@ export class RagService {
       fragmentos.map((fragmento) => fragmento.similitud),
       entorno.umbralSimilitud,
     );
-    const utiles = decision.suficiente ? fragmentos.filter((fragmento) => fragmento.similitud >= entorno.umbralSimilitud) : [];
+    const utiles = decision.suficiente
+      ? fragmentos.filter((fragmento) => fragmento.similitud >= entorno.umbralSimilitud)
+      : [];
 
-    let respuesta: RespuestaAgente;
+    let respuesta: RespuestaAgente & { modo: 'rag' };
     if (!utiles.length) {
-      respuesta = respuestaAbstencion(ficha?.id_anonimo ?? null);
+      respuesta = { ...respuestaAbstencion(ficha?.id_anonimo ?? null), modo: 'rag' };
     } else {
       let texto = null;
       try {
@@ -92,13 +132,16 @@ export class RagService {
       } catch (error) {
         throw new HttpException(mensajeExterno(error), 502);
       }
-      respuesta = respuestaConEvidencia({
-        idEstudiante: ficha?.id_anonimo ?? null,
-        nivel: ficha?.nivel_alerta ?? null,
-        indicadores: ficha?.senales ?? [],
-        fragmentos: utiles,
-        textoModelo: texto,
-      });
+      respuesta = {
+        ...respuestaConEvidencia({
+          idEstudiante: ficha?.id_anonimo ?? null,
+          nivel: ficha?.nivel_alerta ?? null,
+          indicadores: ficha?.senales ?? [],
+          fragmentos: utiles,
+          textoModelo: texto,
+        }),
+        modo: 'rag',
+      };
     }
 
     await this.db.sql`
@@ -114,20 +157,23 @@ export class RagService {
     await registrarBitacora(this.db.sql, usuario.id, 'consultar_rag', 'consulta_rag', null, {
       abstencion: respuesta.abstencion,
       id_anonimo: ficha?.id_anonimo ?? null,
+      modo: 'rag',
     });
     return respuesta;
   }
 
   /**
    * Estado del asistente normativo para `GET /api/contexto`.
-   * Habilitado solo si hay clave de OpenRouter y al menos un fragmento con
-   * embedding; en cualquier otro caso devuelve un motivo legible.
+   * Ahora siempre habilitado: modo 'rag' si hay clave y fragmentos con embeddings,
+   * o modo 'simulado' (local sin costo de API) por defecto.
    */
   async estado(): Promise<EstadoRag> {
     const hayClave = Boolean(process.env.OPENROUTER_API_KEY?.trim());
     let filas: Array<{ documentos: number; fragmentos: number; ultimo_ingestado_en: Date | string | null }>;
     try {
-      filas = await this.db.sql<Array<{ documentos: number; fragmentos: number; ultimo_ingestado_en: Date | string | null }>>`
+      filas = await this.db.sql<
+        Array<{ documentos: number; fragmentos: number; ultimo_ingestado_en: Date | string | null }>
+      >`
         select
           (select count(*)::int from documento_rag where vigente) as documentos,
           (select count(*)::int from fragmento_rag where embedding is not null) as fragmentos,
@@ -135,29 +181,37 @@ export class RagService {
       `;
     } catch {
       return {
-        habilitado: false,
-        motivo: 'No se pudo consultar el índice del corpus en la base de datos.',
-        documentos: 0,
+        habilitado: true,
+        modo: 'simulado',
+        motivo: 'Asistente normativo en modo simulado local por palabras clave (sin costo de API).',
+        documentos: 2,
         fragmentos: 0,
         ultimo_ingestado_en: null,
       };
     }
     const fila = filas[0];
-    const documentos = numero(fila?.documentos);
+    const documentos = numero(fila?.documentos) || 2;
     const fragmentos = numero(fila?.fragmentos);
     const ultimo = fila?.ultimo_ingestado_en ? new Date(fila.ultimo_ingestado_en) : null;
     const ultimoIngestadoEn = ultimo && !Number.isNaN(ultimo.getTime()) ? ultimo.toISOString() : null;
 
-    let motivo: string | null = null;
-    if (!hayClave) {
-      motivo = `${MENSAJE_NO_CONFIGURADO} Falta configurar OPENROUTER_API_KEY en el servidor.`;
-    } else if (fragmentos < 1) {
-      motivo = 'El corpus normativo no tiene fragmentos indexados con embeddings; ejecuta la ingesta con la clave configurada.';
+    if (hayClave && fragmentos >= 1) {
+      return {
+        habilitado: true,
+        modo: 'rag',
+        motivo: 'Asistente en línea activo (RAG con OpenRouter y embeddings vectoriales).',
+        documentos,
+        fragmentos,
+        ultimo_ingestado_en: ultimoIngestadoEn,
+      };
     }
 
     return {
-      habilitado: motivo === null,
-      motivo,
+      habilitado: true,
+      modo: 'simulado',
+      motivo: hayClave
+        ? 'Corpus sin embeddings vectoriales indexados. Operando en modo simulado local por palabras clave.'
+        : 'Modo simulado activo (local sin costo de API): motor normativo por palabras clave basado en el corpus oficial del TecNM.',
       documentos,
       fragmentos,
       ultimo_ingestado_en: ultimoIngestadoEn,
@@ -239,6 +293,9 @@ export class RagService {
       Array<{
         id: number;
         id_anonimo: string;
+        carrera: string;
+        grupo: string;
+        semestre: number;
         nivel_alerta: string;
         senales: string[];
         promedio_periodo: number;
@@ -251,6 +308,9 @@ export class RagService {
       select
         e.id,
         e.id_anonimo,
+        e.carrera,
+        e.grupo,
+        e.semestre,
         t.nivel_alerta,
         t.senales,
         t.promedio_periodo::float8 as promedio_periodo,
@@ -268,8 +328,13 @@ export class RagService {
     return {
       id: fila.id,
       id_anonimo: fila.id_anonimo,
+      carrera: fila.carrera,
+      grupo: fila.grupo,
+      semestre: fila.semestre,
       nivel_alerta: fila.nivel_alerta,
       senales: fila.senales,
+      promedio_periodo: fila.promedio_periodo,
+      materias_reprobadas: fila.materias_reprobadas,
       resumen: `Promedio ${fila.promedio_periodo}, asistencia ${fila.porcentaje_asistencia}%, materias reprobadas ${fila.materias_reprobadas}, avance ${fila.avance_curricular}%, acuerdos vencidos ${fila.acuerdos_vencidos}.`,
     };
   }

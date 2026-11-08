@@ -65,6 +65,7 @@ export const esquemaAccion = z.object({
   tipo: z.enum(['entrevista_tutorial', 'asesoria_disciplinar', 'taller', 'canalizacion_academica', 'seguimiento']),
   fecha_compromiso: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa el formato AAAA-MM-DD.'),
   observacion: z.string().trim().max(500).default(''),
+  periodo: z.string().regex(/^\d{4}-[12]$/).optional(),
 });
 
 export const esquemaRevision = z.object({
@@ -92,6 +93,7 @@ export const esquemaNivel = z.enum([
   'rojo',
   'informacion_insuficiente',
   'inconsistencia',
+  'sin_historial',
 ]);
 export const esquemaAnonimo = z.string().regex(/^EST[-_]\d{3,4}$/);
 

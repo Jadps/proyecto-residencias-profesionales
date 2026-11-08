@@ -1,0 +1,522 @@
+{
+  "idCarrera": 8,
+  "carrera_clave": "ITIC",
+  "plan_clave": "ITIC-2010-CYCF",
+  "clave_especialidad": "ITIE-CCF-2024-01",
+  "creditos_totales_oficiales": 260,
+  "creditos_estructura_generica": 210,
+  "creditos_especialidad": 25,
+  "creditos_residencia": 10,
+  "creditos_servicio_social": 10,
+  "creditos_complementarias": 5,
+  "reticulas": [
+    {
+      "id_reticula": 12,
+      "nombre_plan": "INGENIERÍA EN TECNOLOGÍAS DE LA INFORMACIÓN Y COMUNICACIONES",
+      "especialidad": "ESPECIALIDAD: CIBERSEGURIDAD Y CÓMPUTO FORENSE",
+      "vigente": 1,
+      "reticula_pdf": "/descargas/oferta/77ca52499e74b9e4.pdf",
+      "objetivos_pdf": "/descargas/oferta/0dc93ac06ba79f9e.pdf",
+      "materias": [
+        {
+          "semestre": 1,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "ACF-0901",
+          "nombre": "Cálculo Diferencial",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/0839cac4c70b09e2.pdf"
+        },
+        {
+          "semestre": 1,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "AEF-1032",
+          "nombre": "Fundamentos de Programación",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/52e14834d54bb66e.pdf"
+        },
+        {
+          "semestre": 1,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "TIF-1019",
+          "nombre": "Matemáticas Discretas I",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/706436e1002b37ef.pdf"
+        },
+        {
+          "semestre": 1,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "TIP-1017",
+          "nombre": "Introducción a las TIC´s",
+          "creditos": 3,
+          "temario_pdf": "/descargas/oferta/1b59ae4329a4e193.pdf"
+        },
+        {
+          "semestre": 1,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "ACA-0907",
+          "nombre": "Taller de Ética",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/932396680303f4d4.pdf"
+        },
+        {
+          "semestre": 1,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "ACC-0906",
+          "nombre": "Fundamentos de Investigación",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/5a0367b113258b85.pdf"
+        },
+        {
+          "semestre": 2,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "ACF-0902",
+          "nombre": "Cálculo Integral",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/12e94be8d6345eb0.pdf"
+        },
+        {
+          "semestre": 2,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "AEB-1054",
+          "nombre": "Programación Orientada a Objetos",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/0439d44b5840d450.pdf"
+        },
+        {
+          "semestre": 2,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "TIF-1020",
+          "nombre": "Matemáticas Discretas II",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/e19b3161c8e98ed3.pdf"
+        },
+        {
+          "semestre": 2,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "ACF-0903",
+          "nombre": "Álgebra Líneal",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/2e8c86385317435d.pdf"
+        },
+        {
+          "semestre": 2,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "TIF-1009",
+          "nombre": "Contabilidad y Costos",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/6f46c2478f9d61ff.pdf"
+        },
+        {
+          "semestre": 2,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "AEC-1053",
+          "nombre": "Probabilidad y Estadística",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/01e8a4f2eba74e4f.pdf"
+        },
+        {
+          "semestre": 3,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "TIE-1018",
+          "nombre": "Matemáticas Aplicadas a Comunicaciones",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/c7afd3c2b54fa6cd.pdf"
+        },
+        {
+          "semestre": 3,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "TID-1012",
+          "nombre": "Estructuras y Organización de Datos",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/71084a4544ca1a0c.pdf"
+        },
+        {
+          "semestre": 3,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "AEF-1031",
+          "nombre": "Fundamentos de Base de Datos",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/cdf42d5e0608a7f5.pdf"
+        },
+        {
+          "semestre": 3,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "TIC-1002",
+          "nombre": "Administración Gerencial",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/82fc18c8efcdde12.pdf"
+        },
+        {
+          "semestre": 3,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "TIC-1011",
+          "nombre": "Electricidad y Magnetismo",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/f8309ec89dcddce8.pdf"
+        },
+        {
+          "semestre": 3,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "ACD-0908",
+          "nombre": "Desarrollo Sustentable",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/6d55a9fd0502b1b0.pdf"
+        },
+        {
+          "semestre": 4,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "TID-1004",
+          "nombre": "Análisis de Señales y Sistemas de Comunicación",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/c8ab79ed6b4b0010.pdf"
+        },
+        {
+          "semestre": 4,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "TIB-1024",
+          "nombre": "Programación II",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/3770efe9cd911d4c.pdf"
+        },
+        {
+          "semestre": 4,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "AEA-1063",
+          "nombre": "Taller de Base de Datos",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/54fad7f3c3a2704d.pdf"
+        },
+        {
+          "semestre": 4,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "TIC-1014",
+          "nombre": "Ingeniería de Software",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/c4bf329674c4e47d.pdf"
+        },
+        {
+          "semestre": 4,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "TID-1008",
+          "nombre": "Circuitos Eléctricos y Electrónicos",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/38801b49cfabc333.pdf"
+        },
+        {
+          "semestre": 4,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "TIF-1021",
+          "nombre": "Matemáticas para la Toma de Decisiones",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/ab794012fb426f6a.pdf"
+        },
+        {
+          "semestre": 4,
+          "semestres": 1,
+          "orden": 7,
+          "clave_oficial": "TIC-1005",
+          "nombre": "Arquitectura de Computadoras",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/0ac653c4fd3a2571.pdf"
+        },
+        {
+          "semestre": 5,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "TIF-1013",
+          "nombre": "Fundamentos de Redes",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/9d75ebc75ecceaaa.pdf"
+        },
+        {
+          "semestre": 5,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "TIF-1030",
+          "nombre": "Telecomunicación",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/5e4a89b77d10ac78.pdf"
+        },
+        {
+          "semestre": 5,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "TIF-1007",
+          "nombre": "Base de Datos Distribuidas",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/e5f52a7cdb9fce3c.pdf"
+        },
+        {
+          "semestre": 5,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "TIC-1028",
+          "nombre": "Taller de Ingeniería de Software",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/1ff39ccf9933663c.pdf"
+        },
+        {
+          "semestre": 5,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "AEC-1061",
+          "nombre": "Sistemas   Operativos I",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/ac2eae2f1933ac81.pdf"
+        },
+        {
+          "semestre": 5,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "TIF-1001",
+          "nombre": "Administración de Proyectos",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/322b805809517fb8.pdf"
+        },
+        {
+          "semestre": 6,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "TIF-1026",
+          "nombre": "Redes de Computadoras",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/7c010bdbc4415d29.pdf"
+        },
+        {
+          "semestre": 6,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "TIB-1025",
+          "nombre": "Programación WEB",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/cffb37552c1f8cda.pdf"
+        },
+        {
+          "semestre": 6,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "AEB-1011",
+          "nombre": "Desarrollo de Aplicaciones para Dispositivos Móviles",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/f11e72d686892d24.pdf"
+        },
+        {
+          "semestre": 6,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "TIC-1029",
+          "nombre": "Tecnologías Inalámbricas",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/e37aa0bbe5c4a7ee.pdf"
+        },
+        {
+          "semestre": 6,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "AED-1062",
+          "nombre": "Sistemas Operativos II",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/eb49a658d8949fd3.pdf"
+        },
+        {
+          "semestre": 6,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "ACA-0909",
+          "nombre": "Taller de Investigación I",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/bca0aa157f63d982.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "TIF-1027",
+          "nombre": "Redes Emergentes",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/81e8988bbd11f199.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "TIC-1022",
+          "nombre": "Negocios Electrónicos I",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/2b130995ef34e876.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "CCD-2401",
+          "nombre": "Fundamentos de Ciberseguridad",
+          "creditos": 5,
+          "es_especialidad": true,
+          "temario_pdf": "/descargas/oferta/a8ccf0eb0f077e44.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "TIH-1016",
+          "nombre": "Interacción Humano Computadora",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/c82acdf4d653cb3e.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "CCD-2402",
+          "nombre": "Gestión de la Seguridad de la Información",
+          "creditos": 5,
+          "es_especialidad": true,
+          "temario_pdf": "/descargas/oferta/f72d370d75f05703.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "ACA-0910",
+          "nombre": "Taller de Investigación II",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/705689b2d1fd61c3.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 7,
+          "clave_oficial": "CCD-2406",
+          "nombre": "Taller de Habilidades Blandas",
+          "creditos": 5,
+          "es_especialidad": true,
+          "es_optativa": true,
+          "temario_pdf": "/descargas/oferta/50ecab7feb1e2bc4.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 8,
+          "clave_oficial": "CCD-2407",
+          "nombre": "Análisis de Riesgos Informáticos",
+          "creditos": 5,
+          "es_especialidad": true,
+          "es_optativa": true,
+          "temario_pdf": "/descargas/oferta/31dc77d88962d59e.pdf"
+        },
+        {
+          "semestre": 7,
+          "semestres": 1,
+          "orden": 8,
+          "clave_oficial": "CCD-2408",
+          "nombre": "Seguridad para Aplicaciones en Línea",
+          "creditos": 5,
+          "es_especialidad": true,
+          "es_optativa": true,
+          "temario_pdf": "/descargas/oferta/339e9fe15614b5df.pdf"
+        },
+        {
+          "semestre": 8,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "TIF-1003",
+          "nombre": "Administración de Seguridad de Redes",
+          "creditos": 5,
+          "es_especialidad": true,
+          "temario_pdf": "/descargas/oferta/cc0565b35fce9a6f.pdf"
+        },
+        {
+          "semestre": 8,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "TIC-1023",
+          "nombre": "Negocios Electrónicos II",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/98b0a0df0a7d5efe.pdf"
+        },
+        {
+          "semestre": 8,
+          "semestres": 1,
+          "orden": 3,
+          "clave_oficial": "CCD-2403",
+          "nombre": "Análisis Forense Informático",
+          "creditos": 5,
+          "es_especialidad": true,
+          "temario_pdf": "/descargas/oferta/20975075dea5dac7.pdf"
+        },
+        {
+          "semestre": 8,
+          "semestres": 1,
+          "orden": 4,
+          "clave_oficial": "TIC-1015",
+          "nombre": "Ingeniería del Conocimiento",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/56726859cccc9979.pdf"
+        },
+        {
+          "semestre": 8,
+          "semestres": 1,
+          "orden": 5,
+          "clave_oficial": "CCD-2404",
+          "nombre": "Seguridad en Entornos Móviles",
+          "creditos": 5,
+          "es_especialidad": true,
+          "temario_pdf": "/descargas/oferta/15fae906601870bd.pdf"
+        },
+        {
+          "semestre": 8,
+          "semestres": 1,
+          "orden": 6,
+          "clave_oficial": "TID-1010",
+          "nombre": "Desarrollo de Emprendedores",
+          "creditos": 5,
+          "temario_pdf": "/descargas/oferta/3239da91b6b27052.pdf"
+        },
+        {
+          "semestre": 9,
+          "semestres": 1,
+          "orden": 1,
+          "clave_oficial": "TIC-1006",
+          "nombre": "Auditoría en Tecnologías de la Información",
+          "creditos": 4,
+          "temario_pdf": "/descargas/oferta/2a33e1edf63bdc47.pdf"
+        },
+        {
+          "semestre": 9,
+          "semestres": 1,
+          "orden": 2,
+          "clave_oficial": "CCD-2405",
+          "nombre": "Hardening Informático",
+          "creditos": 5,
+          "es_especialidad": true,
+          "temario_pdf": "/descargas/oferta/2068a68be2e2de38.pdf"
+        }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,7 @@ type Respuesta = {
   limitaciones: string;
   validacion_humana_requerida: boolean;
   abstencion: boolean;
+  modo?: 'rag' | 'simulado';
 };
 
 type Historial = {
@@ -41,6 +42,17 @@ type ListaHistorial = {
 };
 
 const PATRON_ID = /^EST[-_]\d{3,4}$/;
+
+const PREGUNTAS_SUGERIDAS = [
+  '¿Qué pasa si un estudiante reprueba en curso especial?',
+  '¿Cuál es la carga mínima y máxima de créditos por semestre?',
+  '¿Cuáles son las modalidades de tutoría (individual y grupal)?',
+  '¿Cómo canalizar a un estudiante a psicología o asesoría de ciencias básicas?',
+  '¿Cuáles son las 5 fases del programa de tutorías?',
+  '¿Cuáles son los requisitos de créditos para servicio social y residencia?',
+  '¿Cómo funciona el semáforo institucional (verde, amarillo, rojo)?',
+  '¿Cuál es el procedimiento para solicitar baja temporal ante el Comité Académico?',
+];
 
 export function Asistente() {
   const [params] = useSearchParams();
@@ -122,10 +134,18 @@ export function Asistente() {
   }
 
   const configError = Boolean(errorContexto) && !contexto;
+  const modo = rag?.modo ?? 'simulado';
 
   return (
     <>
-      <EncabezadoPagina titulo="Asistente" subtitulo="Consulta el marco normativo del programa." />
+      <EncabezadoPagina
+        titulo="Asistente"
+        subtitulo={
+          modo === 'simulado'
+            ? 'Consulta el marco normativo del programa en Modo Simulado (local sin costo).'
+            : 'Consulta el marco normativo del programa en Modo RAG en línea (OpenRouter).'
+        }
+      />
 
       {configError ? <Fallo mensaje={errorContexto} onReintentar={recargar} /> : null}
       {!contexto && !configError ? <Cargando texto="Cargando configuración…" /> : null}
@@ -140,7 +160,16 @@ export function Asistente() {
       {contexto && habilitado ? (
         <>
           <section className="tarjeta">
-            <CabeceraTarjeta titulo="Nueva consulta" />
+            <CabeceraTarjeta
+              titulo="Nueva consulta"
+              detalle={
+                <span className={`badge ${modo === 'simulado' ? 'badge-info' : 'badge-ok'}`}>
+                  {modo === 'simulado'
+                    ? 'Modo Simulado (Local sin costo)'
+                    : 'Modo RAG (En línea)'}
+                </span>
+              }
+            />
             <form className="formulario-consulta" onSubmit={(evento) => void onSubmit(evento)} noValidate>
               <div className="campo">
                 <label htmlFor="asistente-pregunta">Pregunta</label>
@@ -160,6 +189,24 @@ export function Asistente() {
                     {errores.pregunta}
                   </p>
                 ) : null}
+                <div className="sugerencias-asistente">
+                  <span className="nota">Preguntas sugeridas del marco normativo:</span>
+                  <div className="chips-sugerencias">
+                    {PREGUNTAS_SUGERIDAS.map((sug, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        className="chip-boton"
+                        onClick={() => {
+                          setPregunta(sug);
+                          refPregunta.current?.focus();
+                        }}
+                      >
+                        {sug}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
               <div className="campo campo-id">
                 <label htmlFor="asistente-id">Ficha opcional</label>
@@ -196,7 +243,16 @@ export function Asistente() {
 
           {respuesta ? (
             <section className="tarjeta">
-              <CabeceraTarjeta titulo="Respuesta" />
+              <CabeceraTarjeta
+                titulo="Respuesta"
+                detalle={
+                  <span className={`badge ${respuesta.modo === 'simulado' ? 'badge-info' : 'badge-ok'}`}>
+                    {respuesta.modo === 'simulado'
+                      ? 'Modo Simulado · Corpus TecNM'
+                      : 'Modo RAG · Embeddings vectoriales'}
+                  </span>
+                }
+              />
               {respuesta.abstencion ? (
                 <p className="estado-vacio">{respuesta.explicacion}</p>
               ) : (

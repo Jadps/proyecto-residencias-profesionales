@@ -20,9 +20,11 @@ export type FuenteRespuesta = {
   emisor: string;
   version: string | null;
   vigencia_verificada: boolean;
-  fragmento: number;
+  fragmento: number | string;
   pagina: number | null;
 };
+
+export type FuenteRag = FuenteRespuesta;
 
 export type RespuestaAgente = {
   id_estudiante_anonimo: string | null;
@@ -35,6 +37,7 @@ export type RespuestaAgente = {
   limitaciones: string;
   validacion_humana_requerida: true;
   abstencion: boolean;
+  modo?: 'rag' | 'simulado';
 };
 
 const LIMITACION =

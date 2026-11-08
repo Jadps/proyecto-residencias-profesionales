@@ -12,7 +12,46 @@ import { institucionActiva, listaPeriodos, periodoActivo } from '../comun/period
 import type { UsuarioSesion } from '../comun/usuario';
 import { ModeloService } from '../ml/modelo.service';
 import type { ClaveRasgo } from '../ml/modelo';
+import { extraerRasgosPeriodo } from '../ml/rasgos';
 import { recalcularAlertas } from '../alertas/recalcular';
+import {
+  calcularAvanceEstudiante,
+  normalizarNombreMateria,
+  type AsignaturaCursada,
+  type PlanEstudio,
+} from '../academico/avance';
+
+export function calcularTendenciaRiesgo(
+  historial: Array<{ periodo: string; nivel_alerta: string; estado_datos: string }>,
+  periodoActual: string,
+): 'mejora' | 'estable' | 'empeora' | 'inicial' {
+  const indice = historial.findIndex((h) => h.periodo === periodoActual);
+  if (indice <= 0) return 'inicial';
+  const previo = historial[indice - 1];
+  const actual = historial[indice];
+
+  const pesoNivel = (nivel: string): number => {
+    switch (nivel) {
+      case 'rojo':
+        return 3;
+      case 'amarillo':
+        return 2;
+      case 'verde':
+      case 'sin_historial':
+        return 1;
+      default:
+        return 0; // calidad de datos o no clasificado
+    }
+  };
+
+  const pesoPrevio = pesoNivel(previo.nivel_alerta);
+  const pesoActual = pesoNivel(actual.nivel_alerta);
+
+  if (pesoPrevio === 0 || pesoActual === 0) return 'estable';
+  if (pesoActual < pesoPrevio) return 'mejora';
+  if (pesoActual > pesoPrevio) return 'empeora';
+  return 'estable';
+}
 
 export type FiltroTutorados = {
   periodo?: string;
@@ -28,6 +67,7 @@ const NIVELES = [
   'rojo',
   'informacion_insuficiente',
   'inconsistencia',
+  'sin_historial',
 ] as const;
 
 @Injectable()
@@ -284,7 +324,7 @@ export class TutoradosService {
     const actual = trayectoria[0];
     if (!actual) throw new NotFoundException('No hay trayectoria para ese periodo.');
 
-    const [asignaturas, parciales, cursos, sesiones, acciones, intervenciones, revisiones] =
+    const [asignaturas, parciales, cursos, sesiones, acciones, intervenciones, revisiones, trayectoriasHistoricas, filasPlan] =
       await Promise.all([
         this.db.sql`
           select clave_asignatura, nombre_asignatura, creditos,
@@ -313,7 +353,7 @@ export class TutoradosService {
           order by fecha_sesion desc
         `,
         this.db.sql`
-          select id, tipo, fecha_compromiso, estatus, observacion, creado_en
+          select id, tipo, fecha_compromiso, estatus, observacion, creado_en, periodo
           from accion_tutorial
           where estudiante_id = ${estudiante.id}
           order by creado_en desc
@@ -331,7 +371,173 @@ export class TutoradosService {
           where estudiante_id = ${estudiante.id} and periodo = ${periodo}
           order by creado_en desc
         `,
+        this.db.sql<
+          Array<{
+            periodo: string;
+            periodo_referencia: string | null;
+            nivel_alerta: string;
+            estado_datos: string;
+            puntos_alerta: number;
+            promedio_periodo: number | null;
+            materias_reprobadas: number;
+            creditos_aprobados: number | null;
+            avance_curricular: number | null;
+            porcentaje_asistencia: number | null;
+            senales: string[];
+            accion_sugerida: string;
+            reglas_activadas: unknown;
+          }>
+        >`
+          select
+            periodo,
+            periodo_referencia,
+            nivel_alerta,
+            estado_datos,
+            puntos_alerta,
+            promedio_periodo::float8 as promedio_periodo,
+            materias_reprobadas,
+            creditos_aprobados::float8 as creditos_aprobados,
+            avance_curricular::float8 as avance_curricular,
+            porcentaje_asistencia::float8 as porcentaje_asistencia,
+            senales,
+            accion_sugerida,
+            reglas_activadas
+          from trayectoria_periodo
+          where estudiante_id = ${estudiante.id}
+          order by periodo asc
+        `,
+        this.db.sql<
+          Array<{
+            id: number;
+            clave: string;
+            nombre: string;
+            especialidad: string;
+            creditos_totales: number;
+            total_asignaturas: number;
+          }>
+        >`
+          select p.id, p.clave, p.nombre, p.especialidad, p.creditos_totales, p.total_asignaturas
+          from plan_estudio p
+          where p.id = (
+            select coalesce(e.plan_estudio_id, (
+              select id from plan_estudio where carrera_clave = ${estudiante.carrera} limit 1
+            ))
+            from estudiante e
+            where e.id = ${estudiante.id}
+          )
+          limit 1
+        `,
       ]);
+
+    const historialEvaluaciones = trayectoriasHistoricas.map((h) => ({
+      ...h,
+      reglas_activadas: Array.isArray(h.reglas_activadas) ? h.reglas_activadas : [],
+    }));
+    const tendenciaRiesgo = calcularTendenciaRiesgo(historialEvaluaciones, periodo);
+
+    let avanceReticular: Record<string, unknown> = { disponible: false };
+    let prediccionMl: unknown = null;
+    const planInfo = filasPlan[0];
+    if (planInfo) {
+      const materiasPlanBd = await this.db.sql<
+        Array<{
+          clave_local: string;
+          clave_oficial: string | null;
+          nombre: string;
+          creditos: number;
+          semestre: number;
+          orden: number;
+          es_especialidad: boolean;
+          es_optativa: boolean;
+        }>
+      >`
+        select clave_local, clave_oficial, nombre, creditos, semestre, orden, es_especialidad, es_optativa
+        from materia_plan
+        where plan_estudio_id = ${planInfo.id}
+        order by semestre, orden, clave_local
+      `;
+
+      const asignaturasHistoricas = await this.db.sql<
+        Array<{
+          clave_asignatura: string;
+          nombre_asignatura: string;
+          creditos: number;
+          calificacion: number | null;
+          resultado: 'aprobado' | 'reprobado' | 'en_curso' | 'pendiente' | 'sin_registro';
+          oportunidad: number;
+          periodo: string;
+        }>
+      >`
+        select clave_asignatura, nombre_asignatura, creditos,
+               calificacion::float8 as calificacion, resultado,
+               coalesce(oportunidad, 1)::int as oportunidad, periodo
+        from asignatura_resultado
+        where estudiante_id = ${estudiante.id}
+          and periodo <= ${periodo}
+        order by periodo, clave_asignatura
+      `;
+
+      const umbral = Number(await valorConfiguracion(this.db.sql, 'umbral_acreditacion', 70));
+
+      const planEstructura: PlanEstudio = {
+        clave: planInfo.clave,
+        carrera_clave: estudiante.carrera,
+        nombre: planInfo.nombre,
+        especialidad: planInfo.especialidad,
+        vigente: true,
+        creditos_totales: planInfo.creditos_totales,
+        total_asignaturas: planInfo.total_asignaturas,
+        materias: materiasPlanBd.map((m) => ({
+          clave_local: m.clave_local,
+          clave_oficial: m.clave_oficial,
+          nombre: m.nombre,
+          nombre_normalizado: normalizarNombreMateria(m.nombre),
+          semestre: m.semestre,
+          orden: m.orden,
+          creditos: m.creditos,
+          es_especialidad: m.es_especialidad,
+          es_optativa: m.es_optativa,
+          temario_pdf: null,
+        })),
+      };
+
+      const asignaturasAdaptadas: AsignaturaCursada[] = asignaturasHistoricas.map((a) => ({
+        clave: a.clave_asignatura,
+        nombre: a.nombre_asignatura,
+        periodo: a.periodo,
+        creditos: a.creditos,
+        calificacion: a.calificacion,
+        resultado: a.resultado,
+        oportunidad: a.oportunidad,
+      }));
+
+      const resumen = calcularAvanceEstudiante(
+        planEstructura,
+        asignaturasAdaptadas,
+        estudiante.semestre,
+        umbral,
+      );
+
+      avanceReticular = {
+        disponible: true,
+        plan_clave: planInfo.clave,
+        plan_nombre: planInfo.nombre,
+        especialidad: planInfo.especialidad,
+        ...resumen,
+      };
+
+      try {
+        const rasgosCurriculares = extraerRasgosPeriodo(
+          asignaturasAdaptadas,
+          periodo,
+          planEstructura,
+          umbral,
+        );
+        prediccionMl = await this.modelo.predecirAcreditacion(rasgosCurriculares);
+      } catch {
+        prediccionMl = null;
+      }
+    }
 
     const rasgos: Record<ClaveRasgo, number> = {
       porcentaje_asistencia: numero(actual.porcentaje_asistencia),
@@ -342,6 +548,10 @@ export class TutoradosService {
       acuerdos_vencidos: numero(actual.acuerdos_vencidos),
       semestre: numero(estudiante.semestre),
     };
+
+    if (!prediccionMl) {
+      prediccionMl = await this.modelo.predecir(rasgos);
+    }
 
     return {
       institucion: contexto.institucion,
@@ -363,6 +573,9 @@ export class TutoradosService {
         reglas_activadas: Array.isArray(actual.reglas_activadas) ? actual.reglas_activadas : [],
         cobertura_datos: actual.cobertura_datos ?? {},
       },
+      historial_evaluaciones: historialEvaluaciones,
+      tendencia_riesgo: tendenciaRiesgo,
+      avance_reticular: avanceReticular,
       asignaturas,
       parciales,
       curso_especial: cursos,
@@ -378,7 +591,7 @@ export class TutoradosService {
       revisiones: revisiones.map((fila) =>
         this.fechasFila(fila as Record<string, unknown>, ['creado_en']),
       ),
-      modelo: await this.modelo.predecir(rasgos),
+      modelo: prediccionMl,
       aviso:
         'Ficha de apoyo. No sustituye la decisión profesional ni autoriza el uso de datos personales.',
     };
@@ -387,23 +600,24 @@ export class TutoradosService {
   async crearAccion(
     usuario: UsuarioSesion,
     idAnonimo: string,
-    datos: { tipo: string; fecha_compromiso: string; observacion: string },
+    datos: { tipo: string; fecha_compromiso: string; observacion: string; periodo?: string },
   ) {
     if (usuario.rol !== 'tutor') {
       throw new ForbiddenException('Solo el tutor registra acciones de seguimiento.');
     }
     const estudiante = await this.buscar(usuario, idAnonimo);
+    const periodoActivoActual = await periodoActivo(this.db.sql);
+    const periodoAccion = datos.periodo ?? periodoActivoActual;
     const insertada = await this.db.sql<{ id: number }[]>`
-      insert into accion_tutorial (estudiante_id, tutor_id, tipo, fecha_compromiso, estatus, observacion)
-      values (${estudiante.id}, ${usuario.id}, ${datos.tipo}, ${datos.fecha_compromiso}, 'en_seguimiento', ${datos.observacion})
+      insert into accion_tutorial (estudiante_id, tutor_id, tipo, fecha_compromiso, estatus, observacion, periodo)
+      values (${estudiante.id}, ${usuario.id}, ${datos.tipo}, ${datos.fecha_compromiso}, 'en_seguimiento', ${datos.observacion}, ${periodoAccion})
       returning id
     `;
-    const periodo = await periodoActivo(this.db.sql);
-    await recalcularAlertas(this.db.sql, periodo);
+    await recalcularAlertas(this.db.sql, periodoActivoActual);
     await registrarBitacora(this.db.sql, usuario.id, 'crear_accion', 'accion_tutorial', insertada[0]?.id ?? null, {
       id_anonimo: idAnonimo,
       tipo: datos.tipo,
-      periodo,
+      periodo: periodoAccion,
     });
     return { id: insertada[0]?.id, ok: true };
   }

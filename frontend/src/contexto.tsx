@@ -48,7 +48,7 @@ export type Contexto = {
   version_reglas: string | null;
   banner: string;
   auth?: ConfiguracionAuth;
-  rag: { habilitado: boolean; motivo: string | null };
+  rag: { habilitado: boolean; modo?: 'rag' | 'simulado'; motivo: string | null };
   leyendas: { semaforo: string; modelo: string };
 };
 

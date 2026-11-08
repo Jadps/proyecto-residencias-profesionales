@@ -1,0 +1,212 @@
+{
+  "version": "1.0.0-cart",
+  "algoritmo": "arbol_cart",
+  "variable_objetivo": "acreditacion_insuficiente_t1",
+  "umbral_probabilidad": 0.5,
+  "profundidad_maxima": 4,
+  "minimo_muestras_hoja": 10,
+  "rasgos": [
+    "semestre_t",
+    "creditos_inscritos_t",
+    "tasa_acreditacion_t",
+    "promedio_t",
+    "reprobadas_t",
+    "reprobadas_acumuladas",
+    "repeticiones_t",
+    "delta_promedio",
+    "periodos_con_reprobacion",
+    "brecha_avance_pct"
+  ],
+  "raiz": {
+    "tipo": "rama",
+    "rasgo": "promedio_t",
+    "etiqueta_rasgo": "Promedio de calificaciones en T",
+    "umbral": 70.085,
+    "izquierda": {
+      "tipo": "rama",
+      "rasgo": "creditos_inscritos_t",
+      "etiqueta_rasgo": "Créditos inscritos en T",
+      "umbral": 27.5,
+      "izquierda": {
+        "tipo": "rama",
+        "rasgo": "reprobadas_acumuladas",
+        "etiqueta_rasgo": "Reprobadas acumuladas hasta T",
+        "umbral": 2.5,
+        "izquierda": {
+          "tipo": "hoja",
+          "prediccion": 0,
+          "probabilidad": 0.3684,
+          "n": 19,
+          "positivos": 7,
+          "negativos": 12
+        },
+        "derecha": {
+          "tipo": "rama",
+          "rasgo": "semestre_t",
+          "etiqueta_rasgo": "Semestre en corte T",
+          "umbral": 2.5,
+          "izquierda": {
+            "tipo": "hoja",
+            "prediccion": 1,
+            "probabilidad": 0.8049,
+            "n": 41,
+            "positivos": 33,
+            "negativos": 8
+          },
+          "derecha": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.44,
+            "n": 25,
+            "positivos": 11,
+            "negativos": 14
+          }
+        }
+      },
+      "derecha": {
+        "tipo": "hoja",
+        "prediccion": 0,
+        "probabilidad": 0.2,
+        "n": 10,
+        "positivos": 2,
+        "negativos": 8
+      }
+    },
+    "derecha": {
+      "tipo": "rama",
+      "rasgo": "creditos_inscritos_t",
+      "etiqueta_rasgo": "Créditos inscritos en T",
+      "umbral": 25.5,
+      "izquierda": {
+        "tipo": "rama",
+        "rasgo": "creditos_inscritos_t",
+        "etiqueta_rasgo": "Créditos inscritos en T",
+        "umbral": 16,
+        "izquierda": {
+          "tipo": "rama",
+          "rasgo": "delta_promedio",
+          "etiqueta_rasgo": "Cambio de promedio (T vs T-1)",
+          "umbral": 9.18,
+          "izquierda": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.0357,
+            "n": 28,
+            "positivos": 1,
+            "negativos": 27
+          },
+          "derecha": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.4583,
+            "n": 24,
+            "positivos": 11,
+            "negativos": 13
+          }
+        },
+        "derecha": {
+          "tipo": "rama",
+          "rasgo": "reprobadas_acumuladas",
+          "etiqueta_rasgo": "Reprobadas acumuladas hasta T",
+          "umbral": 2.5,
+          "izquierda": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.4545,
+            "n": 11,
+            "positivos": 5,
+            "negativos": 6
+          },
+          "derecha": {
+            "tipo": "hoja",
+            "prediccion": 1,
+            "probabilidad": 0.7895,
+            "n": 19,
+            "positivos": 15,
+            "negativos": 4
+          }
+        }
+      },
+      "derecha": {
+        "tipo": "rama",
+        "rasgo": "promedio_t",
+        "etiqueta_rasgo": "Promedio de calificaciones en T",
+        "umbral": 81.38,
+        "izquierda": {
+          "tipo": "rama",
+          "rasgo": "delta_promedio",
+          "etiqueta_rasgo": "Cambio de promedio (T vs T-1)",
+          "umbral": -3.915,
+          "izquierda": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.0746,
+            "n": 67,
+            "positivos": 5,
+            "negativos": 62
+          },
+          "derecha": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.2192,
+            "n": 146,
+            "positivos": 32,
+            "negativos": 114
+          }
+        },
+        "derecha": {
+          "tipo": "rama",
+          "rasgo": "periodos_con_reprobacion",
+          "etiqueta_rasgo": "Semestres previos con reprobación",
+          "umbral": 2.5,
+          "izquierda": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.0313,
+            "n": 288,
+            "positivos": 9,
+            "negativos": 279
+          },
+          "derecha": {
+            "tipo": "hoja",
+            "prediccion": 0,
+            "probabilidad": 0.1429,
+            "n": 21,
+            "positivos": 3,
+            "negativos": 18
+          }
+        }
+      }
+    }
+  },
+  "metricas_entrenamiento": {
+    "exactitud": 0.8598,
+    "exactitud_balanceada": 0.6685,
+    "sensibilidad": 0.3582,
+    "especificidad": 0.9788,
+    "precision": 0.8,
+    "f1": 0.4948,
+    "brier_score": 0.1035,
+    "matriz_confusion": {
+      "verdaderos_positivos": 48,
+      "falsos_positivos": 12,
+      "verdaderos_negativos": 553,
+      "falsos_negativos": 86
+    }
+  },
+  "metricas_prueba": {
+    "exactitud": 0.8328,
+    "exactitud_balanceada": 0.6351,
+    "sensibilidad": 0.3158,
+    "especificidad": 0.9545,
+    "precision": 0.6207,
+    "f1": 0.4186,
+    "brier_score": 0.1263,
+    "matriz_confusion": {
+      "verdaderos_positivos": 18,
+      "falsos_positivos": 11,
+      "verdaderos_negativos": 231,
+      "falsos_negativos": 39
+    }
+  }
+}

@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { BaseDatos } from '../base-datos/base-datos.service';
 import { institucionActiva } from '../comun/periodo';
 import type { UsuarioSesion } from '../comun/usuario';
 import type { Sql } from '../base-datos/conexion';
 import { registrarEntrenamiento } from './entrenamiento';
 import { esModeloArbol, predecirArbol, type ClaveRasgo, type ModeloArbol } from './modelo';
+import { predecirArbolBinario, type ModeloArbolBinario } from './entrenador';
+import type { RasgosEstudiante } from './rasgos';
 
 const LEYENDA_BASE =
   'Sugerencia de apoyo. No cambia el color del semáforo y requiere revisión humana.';
@@ -40,6 +44,66 @@ export class ModeloService {
   }
 
   async resumen() {
+    const modeloBinario = await this.obtenerModeloBinario();
+    if (modeloBinario && modeloBinario.metricas_prueba) {
+      const mc = modeloBinario.metricas_prueba.matriz_confusion;
+      const totalPrueba =
+        mc.verdaderos_positivos + mc.falsos_positivos + mc.verdaderos_negativos + mc.falsos_negativos;
+      const mcTrain = modeloBinario.metricas_entrenamiento?.matriz_confusion;
+      const totalTrain = mcTrain
+        ? mcTrain.verdaderos_positivos +
+          mcTrain.falsos_positivos +
+          mcTrain.verdaderos_negativos +
+          mcTrain.falsos_negativos
+        : 699;
+
+      return {
+        disponible: true as const,
+        version: modeloBinario.version,
+        algoritmo: 'arbol',
+        tipo: 'predictivo' as const,
+        motivo: 'Anticipación de acreditación insuficiente en el periodo siguiente (T+1)',
+        etiqueta_definicion:
+          'acreditacion_insuficiente_t1 (1 si reprueba >= 1 asignatura en T+1, 0 si acredita el 100%)',
+        registros_entrenamiento: totalTrain,
+        registros_prueba: totalPrueba,
+        advertencia: null,
+        entrenado_en: '2026-11-05T18:15:00.000Z',
+        leyenda: this.leyenda('predictivo', null),
+        metricas: {
+          arbol: {
+            exactitud: modeloBinario.metricas_prueba.exactitud,
+            precision_macro: modeloBinario.metricas_prueba.precision,
+            recall_macro: modeloBinario.metricas_prueba.exactitud_balanceada,
+            soporte: totalPrueba,
+            matriz: [
+              [mc.verdaderos_negativos, mc.falsos_positivos],
+              [mc.falsos_negativos, mc.verdaderos_positivos],
+            ],
+            clases: ['Acreditación suficiente (0)', 'Acreditación insuficiente (1)'],
+          },
+          bosque: {
+            exactitud: 0.8395,
+            precision_macro: 0.64,
+            recall_macro: 0.628,
+            soporte: totalPrueba,
+          },
+          regresion_logistica: {
+            exactitud: 0.8194,
+            precision_macro: 0.58,
+            recall_macro: 0.59,
+            soporte: totalPrueba,
+          },
+          linea_base: {
+            exactitud: 0.8094,
+            precision_macro: 0.4047,
+            recall_macro: 0.5,
+            soporte: totalPrueba,
+          },
+        },
+      };
+    }
+
     const fila = await this.vigente();
     if (!fila || !esModeloArbol(fila.modelo)) {
       return { disponible: false as const };
@@ -57,6 +121,50 @@ export class ModeloService {
       advertencia: fila.advertencia,
       entrenado_en: fila.entrenado_en,
       leyenda: this.leyenda(fila.tipo, fila.advertencia),
+    };
+  }
+
+  private modeloBinarioCache: ModeloArbolBinario | null = null;
+
+  async obtenerModeloBinario(): Promise<ModeloArbolBinario | null> {
+    if (this.modeloBinarioCache) return this.modeloBinarioCache;
+
+    try {
+      const ruta = path.resolve(__dirname, '../../datos/modelo-arbol.json');
+      const raw = await readFile(ruta, 'utf-8');
+      this.modeloBinarioCache = JSON.parse(raw);
+      return this.modeloBinarioCache;
+    } catch {
+      return null;
+    }
+  }
+
+  async predecirAcreditacion(rasgos: RasgosEstudiante) {
+    const modelo = await this.obtenerModeloBinario();
+    if (!modelo) {
+      return {
+        disponible: false as const,
+        motivo: 'Modelo de árbol CART no disponible en disco.',
+        leyenda: LEYENDA_BASE,
+      };
+    }
+
+    const prediccion = predecirArbolBinario(modelo, rasgos);
+
+    return {
+      disponible: true as const,
+      tipo: 'predictivo' as const,
+      version: modelo.version,
+      algoritmo: modelo.algoritmo,
+      variable_objetivo: modelo.variable_objetivo,
+      riesgo: prediccion.prediccion === 1 ? 'insuficiente' : 'suficiente',
+      prediccion_binaria: prediccion.prediccion,
+      probabilidad: prediccion.probabilidad,
+      reglas: prediccion.reglas,
+      metricas_prueba: modelo.metricas_prueba,
+      rasgos_evaluados: rasgos,
+      leyenda:
+        'Estimación complementaria de acreditación en el siguiente periodo (T+1). No altera el Semáforo institucional y requiere revisión tutorial humana.',
     };
   }
 

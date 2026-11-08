@@ -8,6 +8,7 @@ import { crearSql, type Sql } from '../src/base-datos/conexion';
 import { registrarEntrenamiento } from '../src/ml/entrenamiento';
 import { validarManifiestoFuentes } from '../src/rag/fuentes';
 import { marcarRiesgoObservado, recalcularPeriodo } from '../src/semaforo/evaluacion';
+import { cargarPlanEstudioItic, sembrarPlanEnBaseDatos } from '../src/academico/reticula.loader';
 
 type Carrera = { clave: string; nombre: string };
 type Grupo = { clave: string; nombre: string };
@@ -132,6 +133,7 @@ type ReglasArchivo = {
     condicion: unknown;
     accion: string;
   }>;
+  versiones?: ReglasArchivo[];
 };
 
 type ConfiguracionArchivo = {
@@ -233,24 +235,38 @@ async function main() {
           values (${idInstitucion}, ${grupo.clave}, ${grupo.nombre})
         `;
       }
+      let planIticId: number | null = null;
+      try {
+        const planItic = await cargarPlanEstudioItic();
+        const sembrado = await sembrarPlanEnBaseDatos(tx, planItic, idInstitucion);
+        planIticId = sembrado.planId;
+      } catch {
+        // En caso de que no exista el archivo, no bloquea el seed
+      }
       for (const fila of configuracionArchivo.valores) {
         await tx`
           insert into configuracion (clave, valor, descripcion, visible_ui)
           values (${fila.clave}, ${tx.json(fila.valor)}, ${fila.descripcion ?? ''}, ${Boolean(fila.visible_ui)})
         `;
       }
-      for (const regla of reglasArchivo.reglas) {
-        await tx`
-          insert into regla_semaforo (
-            institucion_id, codigo, version, prioridad, nivel, titulo, descripcion,
-            condicion, accion, vigencia_desde, vigencia_hasta, activa, aprobada_por
-          ) values (
-            ${idInstitucion}, ${regla.codigo}, ${reglasArchivo.version}, ${regla.prioridad},
-            ${regla.nivel}, ${regla.titulo}, ${regla.descripcion}, ${tx.json(regla.condicion)},
-            ${regla.accion}, ${reglasArchivo.vigencia_desde}, ${reglasArchivo.vigencia_hasta},
-            true, ${reglasArchivo.aprobada_por}
-          )
-        `;
+      const catalogosReglas: ReglasArchivo[] = Array.isArray(reglasArchivo.versiones)
+        ? reglasArchivo.versiones
+        : [reglasArchivo];
+
+      for (const catalogo of catalogosReglas) {
+        for (const regla of catalogo.reglas) {
+          await tx`
+            insert into regla_semaforo (
+              institucion_id, codigo, version, prioridad, nivel, titulo, descripcion,
+              condicion, accion, vigencia_desde, vigencia_hasta, activa, aprobada_por
+            ) values (
+              ${idInstitucion}, ${regla.codigo}, ${catalogo.version}, ${regla.prioridad},
+              ${regla.nivel}, ${regla.titulo}, ${regla.descripcion}, ${tx.json(regla.condicion)},
+              ${regla.accion}, ${catalogo.vigencia_desde}, ${catalogo.vigencia_hasta},
+              true, ${catalogo.aprobada_por}
+            )
+          `;
+        }
       }
 
       // Documentos del corpus RAG: se registran con metadatos y sin embeddings.
@@ -293,12 +309,13 @@ async function main() {
         const creado = await tx<{ id: number }[]>`
           insert into estudiante (
             institucion_id, id_anonimo, carrera, semestre, generacion, plan_estudios, modalidad,
-            grupo, estatus_academico, tutor_id, fuente_sintetica, version_dataset
+            grupo, estatus_academico, tutor_id, fuente_sintetica, version_dataset, plan_estudio_id
           ) values (
             ${idInstitucion}, ${estudiante.id_anonimo}, ${estudiante.carrera}, ${estudiante.semestre},
             ${estudiante.generacion}, ${estudiante.plan_estudios}, ${estudiante.modalidad},
             ${estudiante.grupo}, ${estudiante.estatus_academico}, ${tutorId},
-            'generado_sinteticamente', ${dataset.version}
+            'generado_sinteticamente', ${dataset.version},
+            ${estudiante.carrera === 'ITIC' ? planIticId : null}
           )
           returning id
         `;
@@ -436,7 +453,10 @@ async function main() {
     });
 
     // El semáforo se recalcula con las reglas cargadas, periodo por periodo.
-    const versionReglas = reglasArchivo.version;
+    const versionReglas =
+      (configuracionArchivo.valores.find((v) => v.clave === 'version_reglas')?.valor as string) ||
+      reglasArchivo.version ||
+      'RA-2026.2-v1';
     for (const periodo of dataset.periodos) {
       const resumen = await recalcularPeriodo(sql, {
         institucionId,
@@ -446,7 +466,8 @@ async function main() {
       console.log(
         `Semáforo ${periodo.clave}: ${resumen.clasificados} clasificados, ` +
           `${resumen.informacion_insuficiente} con información insuficiente, ` +
-          `${resumen.inconsistencias} inconsistentes.`,
+          `${resumen.inconsistencias} inconsistentes, ` +
+          `${resumen.sin_historial} sin historial.`,
       );
     }
 
@@ -517,6 +538,8 @@ async function vaciar(tx: Sql): Promise<void> {
       canalizacion,
       solicitud,
       estudiante,
+      materia_plan,
+      plan_estudio,
       modelo_riesgo,
       documento_rag,
       fragmento_rag,

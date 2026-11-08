@@ -56,7 +56,6 @@ export async function recalcularAlertas(sql: Sql, periodo: string): Promise<void
         where a.estudiante_id = e.id
           and a.periodo = t.periodo
           and a.tipo = 'rojo_sin_revision'
-          and a.estado = 'pendiente'
       )
   `;
 
@@ -107,7 +106,6 @@ export async function recalcularAlertas(sql: Sql, periodo: string): Promise<void
         where a.estudiante_id = e.id
           and a.periodo = t.periodo
           and a.tipo = 'datos_incompletos'
-          and a.estado = 'pendiente'
       )
   `;
 
@@ -129,7 +127,6 @@ export async function recalcularAlertas(sql: Sql, periodo: string): Promise<void
         where a.estudiante_id = e.id
           and a.periodo = t.periodo
           and a.tipo = 'inconsistencia_datos'
-          and a.estado = 'pendiente'
       )
   `;
 
@@ -167,7 +164,6 @@ export async function recalcularAlertas(sql: Sql, periodo: string): Promise<void
         select 1 from alerta a
         where a.referencia_id = acc.id
           and a.tipo = 'accion_por_vencer'
-          and a.estado = 'pendiente'
       )
   `;
 }
