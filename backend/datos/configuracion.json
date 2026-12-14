@@ -70,8 +70,20 @@
     },
     {
       "clave": "creditos_plan_estudios",
-      "valor": 210,
-      "descripcion": "Créditos del plan de estudios usado para calcular el avance curricular de los datos sintéticos.",
+      "valor": 260,
+      "descripcion": "Créditos totales oficiales del plan de estudios ITIC (210 genérica + 25 especialidad + 10 residencia + 10 servicio social + 5 complementarias).",
+      "visible_ui": false
+    },
+    {
+      "clave": "umbral_acreditacion",
+      "valor": 70,
+      "descripcion": "Calificación numérica mínima aprobatoria oficial del TecNM / ITTLA (escala 0 a 100).",
+      "visible_ui": true
+    },
+    {
+      "clave": "umbral_acreditacion_insuficiente",
+      "valor": 0.8,
+      "descripcion": "Proporción mínima de créditos acreditados respecto de inscritos en T+1 para considerar acreditación suficiente en el seguimiento predictivo.",
       "visible_ui": false
     },
     {

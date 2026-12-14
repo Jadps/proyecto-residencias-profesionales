@@ -16,6 +16,7 @@ import {
   ETIQUETA_RESULTADO,
   ETIQUETA_REVISION,
   ETIQUETA_RIESGO,
+  ETIQUETA_TENDENCIA,
   ETIQUETA_TIPO_APOYO,
   decimal,
   entero,
@@ -23,6 +24,7 @@ import {
   etiquetaTipoModelo,
   fechaLegible,
   type Nivel,
+  type TendenciaRiesgo,
 } from '../texto';
 
 type ReglaActivada = {
@@ -48,15 +50,76 @@ type ModeloFicha = {
   version?: string | null;
   algoritmo?: string | null;
   motivo?: string | null;
+  variable_objetivo?: string | null;
   etiqueta_definicion?: string | null;
   registros_entrenamiento?: number | null;
   registros_prueba?: number | null;
   entrenado_en?: string | null;
   advertencia?: string | null;
   riesgo?: string | null;
+  prediccion_binaria?: number | null;
   probabilidad?: number | null;
   reglas?: string[];
+  metricas_prueba?: {
+    exactitud: number;
+    precision: number;
+    brier_score: number;
+  } | null;
   leyenda?: string | null;
+};
+
+type EvaluacionHistorica = {
+  periodo: string;
+  periodo_referencia: string | null;
+  nivel_alerta: Nivel;
+  estado_datos: string;
+  puntos_alerta: number | null;
+  promedio_periodo: number | null;
+  materias_reprobadas: number | null;
+  creditos_aprobados: number | null;
+  avance_curricular: number | null;
+  porcentaje_asistencia: number | null;
+  senales: string[];
+  accion_sugerida: string;
+};
+
+type MateriaPendienteItem = {
+  clave_local: string;
+  clave_oficial: string | null;
+  nombre: string;
+  creditos: number;
+  semestre: number;
+  es_especialidad: boolean;
+  es_optativa: boolean;
+};
+
+type ReprobacionRepetidaItem = {
+  clave: string;
+  nombre: string;
+  oportunidad_maxima: number;
+  veces_cursada: number;
+  veces_reprobada: number;
+};
+
+type AvanceReticular = {
+  disponible: boolean;
+  plan_clave?: string;
+  plan_nombre?: string;
+  especialidad?: string;
+  creditos_plan_declarados?: number;
+  creditos_acreditados?: number;
+  creditos_en_curso?: number;
+  creditos_reprobados?: number;
+  porcentaje_avance_real?: number;
+  creditos_esperados_hasta_semestre?: number;
+  porcentaje_avance_esperado?: number;
+  brecha_creditos?: number;
+  materias_acreditadas_conteo?: number;
+  materias_reprobadas_conteo?: number;
+  materias_en_curso_conteo?: number;
+  materias_pendientes_reticula?: MateriaPendienteItem[];
+  reprobaciones_repetidas?: ReprobacionRepetidaItem[];
+  inconsistencias_detectadas?: string[];
 };
 
 type FichaDatos = {
@@ -91,6 +154,9 @@ type FichaDatos = {
     cobertura_datos?: CoberturaDatos | null;
     accion_sugerida: string;
   };
+  historial_evaluaciones?: EvaluacionHistorica[];
+  tendencia_riesgo?: TendenciaRiesgo;
+  avance_reticular?: AvanceReticular;
   asignaturas: Array<{
     clave_asignatura: string;
     nombre_asignatura: string;
@@ -123,6 +189,7 @@ type FichaDatos = {
     fecha_compromiso: string;
     estatus: string;
     observacion: string;
+    periodo?: string | null;
   }>;
   intervenciones: Array<{
     tipo_apoyo: string;
@@ -319,6 +386,39 @@ export function Ficha() {
         </p>
       ) : null}
 
+      {datos.historial_evaluaciones && datos.historial_evaluaciones.length > 0 ? (
+        <div className="historial-strip-contenedor">
+          <div className="historial-periodos-lista">
+            <span className="nota"><strong>Trayectoria por periodo:</strong></span>
+            {datos.historial_evaluaciones.map((h) => {
+              const esActivo = h.periodo === t.periodo;
+              return (
+                <Link
+                  key={h.periodo}
+                  to={`/estudiantes/${encodeURIComponent(datos.estudiante.id_anonimo)}?periodo=${encodeURIComponent(h.periodo)}`}
+                  className={`periodo-pill-enlace ${esActivo ? 'activo' : ''}`}
+                  title={`Corte ${h.periodo}: ${etiqueta(ETIQUETA_ESTADO_DATOS, h.estado_datos)}`}
+                >
+                  <span>{h.periodo}</span>
+                  <Semaforo nivel={h.nivel_alerta} />
+                </Link>
+              );
+            })}
+          </div>
+          {datos.tendencia_riesgo ? (
+            <div className="tendencia-contenedor">
+              <span className="nota">Tendencia:</span>
+              <span className={`badge badge-tendencia-${datos.tendencia_riesgo}`}>
+                {datos.tendencia_riesgo === 'mejora' && '↗ '}
+                {datos.tendencia_riesgo === 'empeora' && '↘ '}
+                {datos.tendencia_riesgo === 'estable' && '→ '}
+                {etiqueta(ETIQUETA_TENDENCIA, datos.tendencia_riesgo)}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="ficha-grid">
         <section className="tarjeta">
           <CabeceraTarjeta titulo="Indicadores" detalle={`Tutor: ${datos.estudiante.tutor ?? '—'}`} />
@@ -407,15 +507,117 @@ export function Ficha() {
           )}
         </section>
 
+        {datos.avance_reticular?.disponible ? (
+          <section className="tarjeta ficha-ancha">
+            <CabeceraTarjeta
+              titulo="Avance Reticular y Curricular"
+              detalle={`${datos.avance_reticular.plan_nombre} · ${datos.avance_reticular.especialidad}`}
+            />
+            <dl className="datos-grid">
+              <div>
+                <dt>Créditos Acreditados</dt>
+                <dd>
+                  {datos.avance_reticular.creditos_acreditados} / {datos.avance_reticular.creditos_plan_declarados}{' '}
+                  <span className="nota">({decimal(datos.avance_reticular.porcentaje_avance_real)}%)</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Esperado a Sem. {datos.estudiante.semestre}</dt>
+                <dd>
+                  {datos.avance_reticular.creditos_esperados_hasta_semestre}{' '}
+                  <span className="nota">({decimal(datos.avance_reticular.porcentaje_avance_esperado)}%)</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Brecha Reticular</dt>
+                <dd>
+                  {(datos.avance_reticular.brecha_creditos ?? 0) === 0 ? (
+                    <span className="badge badge-verde">Al corriente</span>
+                  ) : (
+                    <span className="badge badge-amarillo">
+                      -{datos.avance_reticular.brecha_creditos} créditos de rezago
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Materias Aprobadas</dt>
+                <dd>
+                  {datos.avance_reticular.materias_acreditadas_conteo} acreditadas
+                  {datos.avance_reticular.materias_en_curso_conteo ? ` · ${datos.avance_reticular.materias_en_curso_conteo} en curso` : ''}
+                </dd>
+              </div>
+            </dl>
+
+            {(datos.avance_reticular.reprobaciones_repetidas?.length ?? 0) > 0 ? (
+              <div style={{ marginTop: '1rem' }}>
+                <h3 className="subtitulo-bloque">Asignaturas en oportunidad repetida (≥ 2)</h3>
+                {datos.avance_reticular.reprobaciones_repetidas?.map((rep) => (
+                  <div key={rep.clave} className="alerta-repeticion-item">
+                    <strong>{rep.clave}</strong> {rep.nombre} — Cursada en oportunidad{' '}
+                    <strong>{rep.oportunidad_maxima}</strong> ({rep.veces_reprobada} veces no acreditada)
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {(datos.avance_reticular.materias_pendientes_reticula?.length ?? 0) > 0 ? (
+              <details className="detalle-tecnico" style={{ marginTop: '0.75rem' }}>
+                <summary>
+                  Materias pendientes de la retícula hasta semestre {datos.estudiante.semestre} ({datos.avance_reticular.materias_pendientes_reticula?.length})
+                </summary>
+                <div className="tabla-scroll">
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th scope="col">Clave</th>
+                        <th scope="col">Materia</th>
+                        <th scope="col">Sem.</th>
+                        <th scope="col">Créditos</th>
+                        <th scope="col">Módulo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {datos.avance_reticular.materias_pendientes_reticula?.map((m) => (
+                        <tr key={m.clave_local}>
+                          <td>{m.clave_oficial ?? m.clave_local}</td>
+                          <td>{m.nombre}</td>
+                          <td>{m.semestre}</td>
+                          <td>{m.creditos}</td>
+                          <td>{m.es_especialidad ? 'Especialidad' : 'Tronco común'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            ) : (
+              <p className="nota" style={{ marginTop: '0.5rem' }}>
+                Al corriente: no tiene materias pendientes de semestres anteriores en la retícula oficial.
+              </p>
+            )}
+          </section>
+        ) : null}
+
         <section className="tarjeta ficha-ancha">
-          <CabeceraTarjeta titulo="Sugerencia de apoyo" />
+          <CabeceraTarjeta titulo="Estimación de Acreditación Próxima (Machine Learning)" />
           {!modelo.disponible ? (
-            <p className="estado-vacio">Sin sugerencia disponible.</p>
+            <p className="estado-vacio">
+              {modelo.motivo ?? 'Sin estimación de Machine Learning disponible para este periodo.'}
+            </p>
           ) : (
             <>
               <div className="sugerencia-linea">
                 <span className="badge badge-info">{etiquetaTipoModelo(modelo.tipo)}</span>
-                {modelo.riesgo ? (
+                {modelo.riesgo === 'insuficiente' ? (
+                  <span className="badge badge-riesgo-insuficiente">
+                    Riesgo de Acreditación Insuficiente (&lt; 80%)
+                  </span>
+                ) : modelo.riesgo === 'suficiente' ? (
+                  <span className="badge badge-riesgo-suficiente">
+                    Acreditación Regular Estimada (≥ 80%)
+                  </span>
+                ) : modelo.riesgo ? (
                   <span className={`badge badge-riesgo-${modelo.riesgo}`}>
                     Riesgo {etiqueta(ETIQUETA_RIESGO, modelo.riesgo)}
                   </span>
@@ -425,28 +627,41 @@ export function Ficha() {
                     {probabilidad === null || probabilidad === undefined
                       ? '—'
                       : `${decimal(probabilidad * 100)}%`}
-                  </strong>
-                  {' '}
-                  <span>probabilidad</span>
+                  </strong>{' '}
+                  <span>probabilidad de acreditación insuficiente</span>
                 </span>
               </div>
               <p className="nota">
                 {modelo.algoritmo
                   ? etiqueta(ETIQUETA_ALGORITMO, modelo.algoritmo)
-                  : 'Modelo de apoyo'}
-                {modelo.version ? ` · ${modelo.version}` : ''}
+                  : 'Árbol de decisión CART'}
+                {modelo.version ? ` · Versión ${modelo.version}` : ''}
+                {modelo.variable_objetivo ? ' · Predicción para periodo siguiente (T+1)' : ''}
               </p>
-              <details className="detalle-tecnico">
-                <summary>Reglas del modelo</summary>
+              <p className="nota" style={{ fontStyle: 'italic', color: 'var(--ink-soft)' }}>
+                {modelo.leyenda ??
+                  'Estimación complementaria para el periodo siguiente. No altera el Semáforo institucional.'}
+              </p>
+              <details className="detalle-tecnico" open={Boolean((modelo.reglas ?? []).length)}>
+                <summary>Explicación transparente (Reglas del árbol)</summary>
                 {(modelo.reglas ?? []).length ? (
-                  <ul className="lista-simple">
+                  <ul className="lista-simple" style={{ marginTop: '0.4rem' }}>
                     {(modelo.reglas ?? []).map((regla, indice) => (
-                      <li key={`${indice}-${regla}`}>{regla}</li>
+                      <li key={`${indice}-${regla}`} style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                        ➔ {regla}
+                      </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="nota">Sin reglas del modelo.</p>
+                  <p className="nota">Sin reglas activadas.</p>
                 )}
+                {modelo.metricas_prueba ? (
+                  <p className="nota" style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
+                    Métricas de calibración (prueba): Exactitud {(modelo.metricas_prueba.exactitud * 100).toFixed(1)}% ·{' '}
+                    Precisión {(modelo.metricas_prueba.precision * 100).toFixed(1)}% ·{' '}
+                    Brier Score {modelo.metricas_prueba.brier_score}
+                  </p>
+                ) : null}
                 {modelo.advertencia ? <p className="nota">{modelo.advertencia}</p> : null}
               </details>
             </>
@@ -463,6 +678,7 @@ export function Ficha() {
                 <li key={accion.id}>
                   <div className="accion-linea">
                     <span>{etiqueta(ETIQUETA_ACCION, accion.tipo)}</span>
+                    {accion.periodo ? <span className="chip">{accion.periodo}</span> : null}
                     <span className="nota">{fechaLegible(accion.fecha_compromiso)}</span>
                     <span className={`badge badge-estatus`}>
                       {etiqueta(ETIQUETA_ESTATUS_ACCION, accion.estatus)}
@@ -546,6 +762,7 @@ export function Ficha() {
                 }
                 noValidate
               >
+                <input type="hidden" name="periodo" value={t.periodo} />
                 <div className="campo">
                   <label htmlFor="accion-tipo">Tipo</label>
                   <select
@@ -607,6 +824,7 @@ export function Ficha() {
                 }
                 noValidate
               >
+                <input type="hidden" name="periodo" value={t.periodo} />
                 <div className="campo">
                   <label htmlFor="revision-estatus">Estatus</label>
                   <select

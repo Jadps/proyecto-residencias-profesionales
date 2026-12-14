@@ -26,7 +26,7 @@ type Contexto = {
   prototipo: boolean;
   version_reglas: string | null;
   banner: string;
-  rag: { habilitado: boolean; motivo: string | null };
+  rag: { habilitado: boolean; modo?: 'rag' | 'simulado'; motivo: string | null };
   auth: { registro: boolean; recuperacion: boolean };
   leyendas: { semaforo: string; modelo: string };
 };
@@ -118,19 +118,16 @@ export class ContextoController {
     }
   }
 
-  private async estadoRag(): Promise<{ habilitado: boolean; motivo: string | null }> {
-    const entorno = leerEntorno();
-    if (!entorno.openRouterKey) {
-      return {
-        habilitado: false,
-        motivo: 'El asistente normativo no está habilitado en este entorno (falta la clave del proveedor).',
-      };
-    }
+  private async estadoRag(): Promise<{ habilitado: boolean; modo?: 'rag' | 'simulado'; motivo: string | null }> {
     try {
       const estado = await this.ragService.estado();
-      return { habilitado: estado.habilitado, motivo: estado.motivo };
+      return { habilitado: estado.habilitado, modo: estado.modo, motivo: estado.motivo };
     } catch {
-      return { habilitado: false, motivo: 'No se pudo verificar el corpus normativo.' };
+      return {
+        habilitado: true,
+        modo: 'simulado',
+        motivo: 'Asistente normativo en modo simulado local (sin costo de API).',
+      };
     }
   }
 }

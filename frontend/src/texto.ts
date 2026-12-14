@@ -1,4 +1,4 @@
-export type Nivel = 'verde' | 'amarillo' | 'rojo' | 'informacion_insuficiente' | 'inconsistencia';
+export type Nivel = 'verde' | 'amarillo' | 'rojo' | 'informacion_insuficiente' | 'inconsistencia' | 'sin_historial';
 export type Rol = 'tutor' | 'coordinacion' | 'asesoria' | 'admin_tecnico';
 
 export const NIVELES: readonly Nivel[] = [
@@ -7,6 +7,7 @@ export const NIVELES: readonly Nivel[] = [
   'rojo',
   'informacion_insuficiente',
   'inconsistencia',
+  'sin_historial',
 ];
 
 export function esNivel(valor: string | null | undefined): valor is Nivel {
@@ -19,6 +20,7 @@ export const ETIQUETA_NIVEL: Record<Nivel, string> = {
   rojo: 'Rojo',
   informacion_insuficiente: 'Información insuficiente',
   inconsistencia: 'Inconsistencia',
+  sin_historial: 'Sin historial (primer ingreso)',
 };
 
 export const ETIQUETA_ROL: Record<Rol, string> = {
@@ -26,6 +28,15 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
   coordinacion: 'Coordinación',
   asesoria: 'Asesoría',
   admin_tecnico: 'Administración técnica',
+};
+
+export type TendenciaRiesgo = 'mejora' | 'estable' | 'empeora' | 'inicial';
+
+export const ETIQUETA_TENDENCIA: Record<TendenciaRiesgo, string> = {
+  mejora: 'Mejora frente al periodo anterior',
+  estable: 'Estable frente al periodo anterior',
+  empeora: 'Riesgo en aumento',
+  inicial: 'Sin periodo previo / primer corte',
 };
 
 export const ETIQUETA_ACCION: Record<string, string> = {
@@ -99,6 +110,7 @@ export const ETIQUETA_FUENTE: Record<string, string> = {
 
 export const ETIQUETA_ALGORITMO: Record<string, string> = {
   arbol: 'Árbol de decisión',
+  arbol_cart: 'Árbol de decisión CART',
   bosque: 'Bosque aleatorio',
   regresion_logistica: 'Regresión logística',
 };
@@ -129,6 +141,7 @@ export const ETIQUETA_ESTADO_DATOS: Record<string, string> = {
   clasificado: 'Datos clasificados',
   informacion_insuficiente: 'Información insuficiente',
   inconsistencia: 'Inconsistencia de datos',
+  sin_historial: 'Sin historial previo',
 };
 
 export const ETIQUETA_REVISION: Record<string, string> = {
@@ -138,6 +151,8 @@ export const ETIQUETA_REVISION: Record<string, string> = {
 };
 
 export const ETIQUETA_RIESGO: Record<string, string> = {
+  insuficiente: 'Insuficiente (< 80%)',
+  suficiente: 'Suficiente (≥ 80%)',
   bajo: 'Bajo',
   medio: 'Medio',
   alto: 'Alto',

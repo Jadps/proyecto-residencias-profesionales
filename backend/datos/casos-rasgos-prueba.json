@@ -1,0 +1,150 @@
+{
+  "descripcion": "Casos canónicos para validación de paridad de rasgos y etiquetas objetivas de ML",
+  "version": "1.0.0",
+  "casos": [
+    {
+      "id": "alumno_excelencia_p1",
+      "descripcion": "Estudiante de primer ingreso en 2024-1, acreditó 5 de 5 materias",
+      "periodo_t": "2024-1",
+      "historial": [
+        { "clave": "MAT01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 85, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "PRG01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 90, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "LOG01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 80, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "ADM01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 95, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "ETI01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 75, "resultado": "aprobado", "oportunidad": 1 }
+      ],
+      "rasgos_esperados": {
+        "semestre_t": 1,
+        "creditos_inscritos_t": 25,
+        "tasa_acreditacion_t": 1.0,
+        "promedio_t": 85.0,
+        "reprobadas_t": 0,
+        "reprobadas_acumuladas": 0,
+        "repeticiones_t": 0,
+        "delta_promedio": 0.0,
+        "periodos_con_reprobacion": 0
+      }
+    },
+    {
+      "id": "alumno_irregular_p2",
+      "descripcion": "Estudiante en 2024-2 con 2 reprobadas y caída de promedio respecto a 2024-1",
+      "periodo_t": "2024-2",
+      "historial": [
+        { "clave": "MAT01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 85, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "PRG01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 90, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "LOG01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 80, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "ADM01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 95, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "ETI01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 75, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "MAT02", "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 75, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "PRG02", "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 70, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "BD01",  "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 80, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "RED01", "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 85, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "FIS01", "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 50, "resultado": "reprobado", "oportunidad": 1 },
+        { "clave": "QUIM1", "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 60, "resultado": "reprobado", "oportunidad": 1 }
+      ],
+      "rasgos_esperados": {
+        "semestre_t": 2,
+        "creditos_inscritos_t": 30,
+        "tasa_acreditacion_t": 0.6667,
+        "promedio_t": 70.0,
+        "reprobadas_t": 2,
+        "reprobadas_acumuladas": 2,
+        "repeticiones_t": 0,
+        "delta_promedio": -15.0,
+        "periodos_con_reprobacion": 0
+      }
+    },
+    {
+      "id": "alumno_repeticion_p3",
+      "descripcion": "Estudiante en 2025-1 con materia en oportunidad 2 y antecedentes de reprobación",
+      "periodo_t": "2025-1",
+      "historial": [
+        { "clave": "MAT01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 85, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "PRG01", "periodo": "2024-1", "semestre_cursado": 1, "creditos": 5, "calificacion": 90, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "MAT02", "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 75, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "FIS01", "periodo": "2024-2", "semestre_cursado": 2, "creditos": 5, "calificacion": 50, "resultado": "reprobado", "oportunidad": 1 },
+        { "clave": "FIS01", "periodo": "2025-1", "semestre_cursado": 3, "creditos": 5, "calificacion": 80, "resultado": "aprobado", "oportunidad": 2 },
+        { "clave": "PRG03", "periodo": "2025-1", "semestre_cursado": 3, "creditos": 5, "calificacion": 85, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "SO01",  "periodo": "2025-1", "semestre_cursado": 3, "creditos": 5, "calificacion": 90, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "WEB01", "periodo": "2025-1", "semestre_cursado": 3, "creditos": 5, "calificacion": 65, "resultado": "reprobado", "oportunidad": 1 },
+        { "clave": "EST01", "periodo": "2025-1", "semestre_cursado": 3, "creditos": 5, "calificacion": 55, "resultado": "reprobado", "oportunidad": 1 }
+      ],
+      "rasgos_esperados": {
+        "semestre_t": 3,
+        "creditos_inscritos_t": 25,
+        "tasa_acreditacion_t": 0.6,
+        "promedio_t": 75.0,
+        "reprobadas_t": 2,
+        "reprobadas_acumuladas": 3,
+        "repeticiones_t": 1,
+        "delta_promedio": 12.5,
+        "periodos_con_reprobacion": 1
+      }
+    }
+  ],
+  "casos_etiqueta": [
+    {
+      "id": "etiqueta_acreditacion_suficiente",
+      "periodo_t1": "2025-2",
+      "registros_t1": [
+        { "clave": "M1", "periodo": "2025-2", "creditos": 5, "calificacion": 80, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M2", "periodo": "2025-2", "creditos": 5, "calificacion": 85, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M3", "periodo": "2025-2", "creditos": 5, "calificacion": 75, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M4", "periodo": "2025-2", "creditos": 5, "calificacion": 70, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M5", "periodo": "2025-2", "creditos": 5, "calificacion": 90, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M6", "periodo": "2025-2", "creditos": 5, "calificacion": 55, "resultado": "reprobado", "oportunidad": 1 }
+      ],
+      "esperado": {
+        "valida": true,
+        "etiqueta": 0,
+        "creditos_inscritos": 30,
+        "creditos_acreditados": 25,
+        "tasa_acreditacion": 0.8333
+      }
+    },
+    {
+      "id": "etiqueta_acreditacion_insuficiente",
+      "periodo_t1": "2025-2",
+      "registros_t1": [
+        { "clave": "M1", "periodo": "2025-2", "creditos": 5, "calificacion": 80, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M2", "periodo": "2025-2", "creditos": 5, "calificacion": 85, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M3", "periodo": "2025-2", "creditos": 5, "calificacion": 75, "resultado": "aprobado", "oportunidad": 1 },
+        { "clave": "M4", "periodo": "2025-2", "creditos": 5, "calificacion": 50, "resultado": "reprobado", "oportunidad": 1 },
+        { "clave": "M5", "periodo": "2025-2", "creditos": 5, "calificacion": 60, "resultado": "reprobado", "oportunidad": 1 }
+      ],
+      "esperado": {
+        "valida": true,
+        "etiqueta": 1,
+        "creditos_inscritos": 25,
+        "creditos_acreditados": 15,
+        "tasa_acreditacion": 0.6
+      }
+    },
+    {
+      "id": "etiqueta_exclusion_sin_inscripcion",
+      "periodo_t1": "2025-2",
+      "registros_t1": [],
+      "esperado": {
+        "valida": false,
+        "etiqueta": 0,
+        "creditos_inscritos": 0,
+        "creditos_acreditados": 0
+      }
+    },
+    {
+      "id": "etiqueta_exclusion_en_curso",
+      "periodo_t1": "2025-2",
+      "registros_t1": [
+        { "clave": "M1", "periodo": "2025-2", "creditos": 5, "calificacion": null, "resultado": "en_curso", "oportunidad": 1 },
+        { "clave": "M2", "periodo": "2025-2", "creditos": 5, "calificacion": null, "resultado": "pendiente", "oportunidad": 1 }
+      ],
+      "esperado": {
+        "valida": false,
+        "etiqueta": 0,
+        "creditos_inscritos": 10,
+        "creditos_acreditados": 0
+      }
+    }
+  ]
+}
+

@@ -1,6 +1,5 @@
 import type { Sql } from '../base-datos/conexion';
 import { valorConfiguracion } from '../comun/catalogos';
-import { periodoAnterior } from '../comun/periodo';
 import { etiquetaObservada } from '../ml/etiqueta';
 import {
   evaluarReglas,
@@ -17,7 +16,7 @@ export type OpcionesRecalculo = {
   institucionId: number;
   periodo: string;
   version: string;
-  /** Número de asignaturas que se espera por estudiante y periodo (6 en el dataset de prueba). */
+  /** Número de asignaturas que se espera por estudiante y periodo (fallback si no hay carga). */
   asignaturasEsperadas?: number;
 };
 
@@ -28,6 +27,7 @@ export type ResumenRecalculo = {
   clasificados: number;
   informacion_insuficiente: number;
   inconsistencias: number;
+  sin_historial: number;
   sin_trayectoria: number;
 };
 
@@ -36,7 +36,8 @@ type FilaAsignatura = {
   periodo: string;
   clave_asignatura: string;
   calificacion: number | null;
-  resultado: 'aprobado' | 'reprobado' | 'sin_registro';
+  resultado: 'aprobado' | 'reprobado' | 'sin_registro' | 'en_curso' | 'pendiente';
+  oportunidad: number;
 };
 
 type FilaParcial = {
@@ -107,13 +108,15 @@ export async function recalcularPeriodo(
   const asignaturasEsperadas =
     opciones.asignaturasEsperadas ??
     Number(await valorConfiguracion(sql, 'asignaturas_esperadas_periodo', 6));
+  const umbralAprobatorio = Number(
+    await valorConfiguracion(sql, 'umbral_acreditacion', 70),
+  );
 
   const reglas = await cargarReglas(sql, institucionId, version);
   if (reglas.length === 0) {
     throw new Error(`No hay reglas activas para la versión ${version}.`);
   }
 
-  const referencia = await periodoAnterior(sql, periodo, institucionId);
   const estudiantes = await sql<Array<{ id: number; semestre: number }>>`
     select id, semestre
     from estudiante
@@ -121,13 +124,16 @@ export async function recalcularPeriodo(
     order by id
   `;
 
+  // Consultar todas las asignaturas cursadas hasta el periodo evaluado.
+  // Permite resolver el último periodo cursado por cada estudiante de forma individual (P7).
   const filasAsignaturas = await sql<FilaAsignatura[]>`
     select a.estudiante_id, a.periodo, a.clave_asignatura,
-           a.calificacion::float8 as calificacion, a.resultado
+           a.calificacion::float8 as calificacion, a.resultado,
+           coalesce(a.oportunidad, 1)::int as oportunidad
     from asignatura_resultado a
     join estudiante e on e.id = a.estudiante_id
     where (e.institucion_id = ${institucionId} or e.institucion_id is null)
-      and a.periodo in (${periodo}, ${referencia ?? periodo})
+      and a.periodo <= ${periodo}
     order by a.estudiante_id, a.periodo, a.clave_asignatura
   `;
 
@@ -149,21 +155,6 @@ export async function recalcularPeriodo(
       and c.periodo = ${periodo}
   `;
 
-  const antecedentes = new Set<number>();
-  if (referencia) {
-    const filasAntecedente = await sql<Array<{ estudiante_id: number; materias_reprobadas: number }>>`
-      select t.estudiante_id, max(t.materias_reprobadas)::int as materias_reprobadas
-      from trayectoria_periodo t
-      join estudiante e on e.id = t.estudiante_id
-      where (e.institucion_id = ${institucionId} or e.institucion_id is null)
-        and t.periodo < ${referencia}
-      group by t.estudiante_id
-    `;
-    for (const fila of filasAntecedente) {
-      if (fila.materias_reprobadas > 0) antecedentes.add(fila.estudiante_id);
-    }
-  }
-
   const porEstudianteAsignaturas = agrupar(filasAsignaturas, (fila) => fila.estudiante_id);
   const porEstudianteParciales = agrupar(filasParciales, (fila) => fila.estudiante_id);
   const porEstudianteCursos = agrupar(filasCursos, (fila) => fila.estudiante_id);
@@ -175,25 +166,47 @@ export async function recalcularPeriodo(
     clasificados: 0,
     informacion_insuficiente: 0,
     inconsistencias: 0,
+    sin_historial: 0,
     sin_trayectoria: 0,
   };
 
   for (const estudiante of estudiantes) {
-    const asignaturas = porEstudianteAsignaturas.get(estudiante.id) ?? [];
-    const referenciaHechos = asignaturas
-      .filter((fila) => fila.periodo === referencia)
-      .map((fila) => ({
-        clave: fila.clave_asignatura,
-        calificacion: fila.calificacion,
-        resultado: fila.resultado,
-      })) satisfies AsignaturaHecho[];
-    const actuales = asignaturas
+    const asignaturasEstudiante = porEstudianteAsignaturas.get(estudiante.id) ?? [];
+
+    const actuales = asignaturasEstudiante
       .filter((fila) => fila.periodo === periodo)
       .map((fila) => ({
         clave: fila.clave_asignatura,
         calificacion: fila.calificacion,
         resultado: fila.resultado,
+        oportunidad: fila.oportunidad,
       })) satisfies AsignaturaHecho[];
+
+    // P7: Determinar el último periodo efectivamente cursado por el estudiante antes del periodo actual
+    const periodosPrevios = [
+      ...new Set(
+        asignaturasEstudiante
+          .filter((fila) => fila.periodo < periodo)
+          .map((fila) => fila.periodo),
+      ),
+    ]
+      .sort()
+      .reverse();
+
+    const referenciaEstudiante = periodosPrevios[0] ?? null;
+    const esPrimerIngreso = periodosPrevios.length === 0;
+
+    const referenciaHechos = referenciaEstudiante
+      ? asignaturasEstudiante
+          .filter((fila) => fila.periodo === referenciaEstudiante)
+          .map((fila) => ({
+            clave: fila.clave_asignatura,
+            calificacion: fila.calificacion,
+            resultado: fila.resultado,
+            oportunidad: fila.oportunidad,
+          })) satisfies AsignaturaHecho[]
+      : [];
+
     const parciales = (porEstudianteParciales.get(estudiante.id) ?? []).map((fila) => ({
       clave: fila.clave_asignatura,
       numero: fila.numero,
@@ -201,20 +214,35 @@ export async function recalcularPeriodo(
       exigible: fila.exigible,
       acreditada: fila.acreditada,
     })) satisfies ParcialHecho[];
+
     const cursos = (porEstudianteCursos.get(estudiante.id) ?? []).map((fila) => ({
       clave: fila.clave_asignatura,
       registrado: fila.registrado,
     })) satisfies CursoEspecialHecho[];
 
+    // Antecedente de reprobación: cualquier reprobada en periodos anteriores a la referencia
+    const antecedenteReprobacion = referenciaEstudiante
+      ? asignaturasEstudiante.some(
+          (fila) => fila.periodo < referenciaEstudiante && fila.resultado === 'reprobado',
+        )
+      : false;
+
+    // P3: La carga inscrita de referencia es la cantidad real de materias inscritas en ese corte
+    const cargaInscritaReferencia =
+      referenciaHechos.length > 0 ? referenciaHechos.length : undefined;
+
     const hechos: HechosSemaforo = {
       periodo,
-      periodoReferencia: referencia,
+      periodoReferencia: referenciaEstudiante,
       asignaturasReferencia: referenciaHechos,
       asignaturasActuales: actuales,
       parcialesActuales: parciales,
       cursoEspecial: cursos,
-      antecedenteReprobacion: antecedentes.has(estudiante.id),
+      antecedenteReprobacion,
       asignaturasEsperadasPeriodo: asignaturasEsperadas,
+      cargaInscritaReferencia,
+      esPrimerIngreso,
+      umbralAprobatorio,
     };
 
     const resultado = evaluarReglas(hechos, reglas, version);
@@ -223,9 +251,10 @@ export async function recalcularPeriodo(
       institucionId,
       estudiante.id,
       periodo,
-      referencia,
+      referenciaEstudiante,
       resultado,
     );
+
     resumen.evaluados += 1;
     if (!actualizado) {
       resumen.sin_trayectoria += 1;
@@ -233,6 +262,7 @@ export async function recalcularPeriodo(
     }
     if (resultado.estado_datos === 'clasificado') resumen.clasificados += 1;
     else if (resultado.estado_datos === 'inconsistencia') resumen.inconsistencias += 1;
+    else if (resultado.estado_datos === 'sin_historial') resumen.sin_historial += 1;
     else resumen.informacion_insuficiente += 1;
   }
 
